@@ -37,7 +37,7 @@ Aplikacja desktopowa (WPF, .NET 10) do ukrywania wiadomości tekstowej w obrazie
 Pierwsze 32 bity (najmłodszy bit kanału R pikseli o x = 0…31 w pierwszym wierszu) zawierają liczbę bitów wiadomości. Dalej:
 
 - **Standard:** bity wiadomości idą kolejno w najmłodszym bicie kanału R, od 33. piksela.
-- **Losowy:** `System.Random` zainicjowany ziarnem z SHA-256 klucza wybiera pozycje (x od 32, dowolne y, bez powtórzeń) i kanał (R, G lub B) dla każdego bitu. Do odczytu potrzebny jest ten sam klucz.
+- **Losowy:** `System.Random` zainicjowany ziarnem z SHA-256 klucza wybiera dla każdego bitu jeden piksel z całego obrazu poza pierwszymi 32 pikselami (nagłówek), bez powtórzeń, oraz kanał (R, G lub B). Pojemność jest taka sama jak w trybie standardowym. Do odczytu potrzebny jest ten sam klucz.
 
 Przy odczycie program interpretuje nagłówek jako liczbę i odrzuca obraz, jeśli jest ujemna albo większa niż pojemność obrazu (komunikat „Obrazek ma źle zakodowaną ilość bitów do odczytu").
 
@@ -59,12 +59,12 @@ Przy odczycie program interpretuje nagłówek jako liczbę i odrzuca obraz, jeś
 
 - Obsługiwany jest wyłącznie format PNG (bezstratny); zapis w JPEG zniszczyłby ukryte bity.
 - Tryb losowy nie jest zabezpieczeniem kryptograficznym: `System.Random`, 32-bitowe ziarno z SHA-256, jawny nagłówek.
+- Obrazy ukryte w trybie losowym wcześniejszą wersją programu nie odczytają się obecną, bo zmienił się sposób wyznaczania pozycji.
 - Nagłówek nie ma sygnatury ani sumy kontrolnej. Odczyt w złym trybie lub ze złym kluczem zwykle nie zgłasza błędu i zwraca nieczytelny tekst. Obraz bez wiadomości może przejść kontrolę nagłówka (np. obraz jednolity o parzystej wartości kanału R daje nagłówek 0, czyli pustą wiadomość).
 - Dostęp do pikseli przez `GetPixel`/`SetPixel` jest prosty, ale wolniejszy przy bardzo dużych obrazach.
-- Brak testów automatycznych.
 
 ## Możliwe dalsze kroki
 
 - Sygnatura i suma kontrolna w nagłówku.
-- Testy jednostkowe warstwy Aplikacja.
+- Dodanie kolejnych testów sprawdzających: polskie znaki (UTF-8) w pełnym obiegu obu trybów, walidację danych początkowych (szerokość poniżej 32 pikseli, pusta wiadomość, pusty klucz), źle zakodowany nagłówek oraz odczyt ze złym kluczem lub w złym trybie.
 - Szybszy dostęp do pikseli (`LockBits`).
