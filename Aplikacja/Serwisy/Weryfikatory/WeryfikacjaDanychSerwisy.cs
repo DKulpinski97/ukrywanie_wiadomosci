@@ -15,8 +15,8 @@ namespace UkrywanieWiadomosci.Aplikacja.Serwisy.Weryfikatory
         }
         public (bool Success, string Komunikat) WeryfikacjaDanychPoczatkowych(Bitmap bitmap, DanePoczatkowe dane)
         {
-            
-            
+
+
             int szerokosc = bitmap.Width;
             int wysokosc = bitmap.Height;
             //Sprawdzanie czy obrazek ma przynajmniej 32 piksele szerokości 
@@ -35,7 +35,7 @@ namespace UkrywanieWiadomosci.Aplikacja.Serwisy.Weryfikatory
                 }
                 //Sprawdzanie czy nie ma obrazu
                 var sprawdzanieCzyNieMaObrazu = SprawdzCzyNieMaTakiegoObrazu(dane.SciezkaDoZapisu);
-                if(!sprawdzanieCzyNieMaObrazu.Success)
+                if (!sprawdzanieCzyNieMaObrazu.Success)
                 {
                     return sprawdzanieCzyNieMaObrazu;
                 }
@@ -47,21 +47,11 @@ namespace UkrywanieWiadomosci.Aplikacja.Serwisy.Weryfikatory
                 }
                 //Sprawdzanie czy wiadomość się zmieści
                 long ileBitowDoUkrycia = (long)Encoding.UTF8.GetByteCount(dane.Wiadomosc) * 8 + 32;
-                if (dane.Algorytm == RodzajAlgorytmu.Standard)
+
+                long liczbaPikseli = (long)szerokosc * wysokosc;
+                if (ileBitowDoUkrycia > liczbaPikseli)
                 {
-                    long liczbaPikseli = (long)szerokosc * wysokosc;
-                    if (ileBitowDoUkrycia > liczbaPikseli)
-                    {
-                        return (false, "Obrazek jest za mały by ukryć wiadomość");
-                    }
-                }
-                else
-                {
-                    long liczbaPikseli = (long)(szerokosc -32) * wysokosc;
-                    if (ileBitowDoUkrycia > liczbaPikseli)
-                    {
-                        return (false, "Obrazek jest za mały by ukryć wiadomość");
-                    }
+                    return (false, "Obrazek jest za mały by ukryć wiadomość");
                 }
             }
             else
@@ -104,7 +94,7 @@ namespace UkrywanieWiadomosci.Aplikacja.Serwisy.Weryfikatory
         private (bool Success, string Komunikat) SprawdzCzyNieMaTakiegoObrazu(string sciezka)
         {
             string nowaSciezka = Path.Combine(sciezka, NazwaDlaPliku.NazwaPliku);
-            if(File.Exists(nowaSciezka))
+            if (File.Exists(nowaSciezka))
             {
                 return (false, "We wskazanym miejscu jest już obraz. Wybierz inne miejsce lub usuń stary.");
             }

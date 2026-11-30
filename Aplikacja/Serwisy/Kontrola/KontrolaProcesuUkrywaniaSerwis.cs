@@ -41,7 +41,7 @@ namespace UkrywanieWiadomosci.Aplikacja.Serwisy.Kontrola
         public (bool Success, string Komunikat) KontrolaOdczytuLosowo(Bitmap obraz, DanePoczatkowe dane, DaneRaportowaniaPostepu raportery)
         {
             int ileBitowDoOdczytu = OdczytajIleZnakow(obraz);
-            if (ileBitowDoOdczytu < 0 || ileBitowDoOdczytu > (obraz.Width - 32) * obraz.Height)
+            if (ileBitowDoOdczytu < 0 || ileBitowDoOdczytu > obraz.Width * obraz.Height - 32)
             {
                 return (false, "Obrazek ma źle zakodowaną ilość bitów do odczytu");
             }
@@ -72,17 +72,18 @@ namespace UkrywanieWiadomosci.Aplikacja.Serwisy.Kontrola
             int maxHeight = obraz.Height;
             for (int i = 0; i < ileZnakow; i++)
             {
+                int idx;
                 int x, y;
-
                 do
                 {
-                    x = random.Next(32, maxWidth);
-                    y = random.Next(0, maxHeight);
+                    idx = random.Next(32, maxWidth * maxHeight);
+                    x = idx % maxWidth;
+                    y = idx / maxWidth;
                 }
                 while (!used.Add((x, y)));
-
+                
                 positions[i] = (x, y);
-                colors[i] = options[random.Next(3)];
+                colors[i] = options[random.Next(options.Length)];
             }
 
             return (positions, colors);
