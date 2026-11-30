@@ -1,6 +1,4 @@
 ﻿using Moq;
-using System.Drawing;
-using UkrywanieWiadomosci.Aplikacja.Interfejsy.Weryfikatory;
 using UkrywanieWiadomosci.Aplikacja.Model;
 using UkrywanieWiadomosci.Aplikacja.Serwisy.Kontrola;
 using UkrywanieWiadomosci.Aplikacja.Serwisy.ObslugaPlikow;
@@ -92,8 +90,78 @@ namespace UkrywanieWiadomosci.Testy.Aplikacja.Serwisy.Kontrola
             }
         }
         [Theory]
-        [InlineData(4, true)]
-        [InlineData(5, false)]
+        [InlineData(128, 16)]
+        [InlineData(48, 4)]
+        [InlineData(32, 6)]
+        public void KontrolaUkrywaniaLosowa_PelnyProces_ZapisOdczytPoprawnejWiadomosci(int szerokosc, int wysokosc)
+        {
+            // Arrange
+            string katalogTymczasowy = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+
+            Directory.CreateDirectory(katalogTymczasowy);
+
+            string sciezkaPNG = Path.Combine(katalogTymczasowy, "Wejscie.png");
+
+            string wiadomosc = "12345678901234567890";
+
+            Assert.Equal(20, System.Text.Encoding.UTF8.GetByteCount(wiadomosc));
+
+            var raportowanie = new DaneRaportowaniaPostepu(Mock.Of<IProgress<string>>(),Mock.Of<IProgress<string>>());
+
+            var dane = new DanePoczatkowe(sciezkaPNG, katalogTymczasowy, wiadomosc,
+                "12345", RodzajAlgorytmu.Losowy, CoRobic.Ukryj);
+
+            var kontrolaProcesu = new KontrolaProcesuUkrywaniaSerwis();
+            var obslugaPlikow = new ObslugaPlikowSerwisy();
+
+            try
+            {
+                using var bitmapa = new Bitmap(szerokosc, wysokosc);
+
+                // Wypełnienie bitmapy deterministycznym wzorem
+                for (int y = 0; y < bitmapa.Height; y++)
+                {
+                    for (int x = 0; x < bitmapa.Width; x++)
+                    {
+                        bitmapa.SetPixel(x, y,
+                            Color.FromArgb(
+                                255,
+                                (x * 7) % 256,
+                                (y * 13) % 256,
+                                100));
+                    }
+                }
+
+                // Act - ukrywanie wiadomości
+                kontrolaProcesu.KontrolaUkrywaniaLosowa(bitmapa, dane, raportowanie);
+
+                // Zapis do PNG
+                obslugaPlikow.ZapisNowegoObrazka(bitmapa, katalogTymczasowy);
+
+                string sciezkaZapisanegoPNG = Path.Combine(katalogTymczasowy, "NowyObraz.png");
+
+                // Wczytanie zapisanej bitmapy
+                using Bitmap wczytanaBitmapa = obslugaPlikow.WczytajObrazekPNG(sciezkaZapisanegoPNG);
+
+                // Odczyt wiadomości
+                var wynik = kontrolaProcesu.KontrolaOdczytuLosowo(wczytanaBitmapa, dane, raportowanie);
+
+                // Assert
+                Assert.True(wynik.Success, wynik.Komunikat);
+                Assert.Equal(wiadomosc, wynik.Komunikat);
+            }
+            finally
+            {
+                if (Directory.Exists(katalogTymczasowy))
+                {
+                    Directory.Delete(katalogTymczasowy, true);
+                }
+            }
+        }
+
+        [Theory]
+        [InlineData(20, true)]
+        [InlineData(21, false)]
         public void WeryfikacjaDanychPoczatkowych_Losowy_Pojemnosc(int liczbaBajtow,bool oczekiwanyWynik)
         {
             // Arrange
@@ -180,6 +248,30 @@ namespace UkrywanieWiadomosci.Testy.Aplikacja.Serwisy.Kontrola
             ktoryBitMock.Verify(
                 x => x.Report(It.IsAny<string>()),
                 Times.Exactly((int)Math.Ceiling((double)max / krok)));
+        }
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void SprawdzanieCzySciezkaNieJestPusta_NieprawidlowaSciezka_ZwracaPorazke(string? sciezka)
+        {
+            // Arrange
+            var serwis = new WeryfikacjaDanychSerwisy();
+
+            var dane = new DanePoczatkowe(
+                SciezkaDoPNG: sciezka,
+                SciezkaDoZapisu: "wynik.png",
+                Wiadomosc: "Test",
+                Seed: "123",
+                Algorytm: RodzajAlgorytmu.Standard,
+                Proces: CoRobic.Ukryj);
+
+            // Act
+            var wynik = serwis.SprawdzanieCzySciezkaNieJestPusta(dane);
+
+            // Assert
+            Assert.False(wynik.Success);
+            Assert.Equal("Nie wybrano pliku PNG.", wynik.Komunikat);
         }
     }
 }
